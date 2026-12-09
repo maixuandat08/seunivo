@@ -1,0 +1,24 @@
+services:
+  ppe:
+    image: seunivo-ppe:cpu
+    build: .
+    init: true
+    restart: unless-stopped
+    environment:
+      PPE_BODY_CROPS: ${PPE_BODY_CROPS:-all}
+      PPE_AUTH_FILE: ${PPE_AUTH_FILE:-}
+      PPE_PUBLIC_ORIGIN: ${PPE_PUBLIC_ORIGIN:-}
+      PPE_SECRET_DIR: ${PPE_SECRET_DIR:-/run/seunivo/cameras}
+    ports:
+      - "127.0.0.1:${PPE_HTTP_PORT:-8765}:8765"
+    volumes:
+      - type: bind
+        source: ${PPE_DATA_DIR:-./data}
+        target: /app/data
+    command: ["--device", "${PPE_DEVICE:-auto}", "--detail", "${PPE_DETAIL:-auto}", "--image-limit", "${PPE_IMAGE_LIMIT:-2000}"]
+    stop_grace_period: 38s
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/healthz', timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 3

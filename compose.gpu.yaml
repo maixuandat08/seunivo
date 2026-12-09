@@ -1,0 +1,15 @@
+services:
+  ppe:
+    image: seunivo-ppe:gpu
+    command: ["--device", "${PPE_DEVICE:-0}", "--detail", "${PPE_DETAIL:-auto}", "--image-limit", "${PPE_IMAGE_LIMIT:-2000}"]
+    build:
+      context: .
+      args:
+        TORCH_INDEX: https://download.pytorch.org/whl/cu132
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

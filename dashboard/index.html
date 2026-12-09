@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Theo dõi camera bếp, đối soát ảnh cảnh báo bảo hộ và xuất báo cáo theo ca.">
+  <title>Báo cáo bảo hộ | SEUNIVO</title>
+  <link rel="stylesheet" href="/tokens.css">
+  <link rel="stylesheet" href="/base.css">
+  <link rel="stylesheet" href="/dashboard.css">
+  <script src="/dashboard.js" defer></script>
+  <script src="/uniforms.js" defer></script>
+  <script src="/profiles.js" defer></script>
+</head>
+<body data-view="events">
+  <a class="skip" href="#anh">Đi đến sổ sự kiện</a>
+  <div class="admin-shell">
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="#tong-quan"><span class="brand-mark" aria-hidden="true"></span> SEUNIVO</a>
+      <nav id="main-nav" aria-label="Quản trị bảo hộ">
+        <a href="#tong-quan" data-view="events" aria-current="page">Sổ sự kiện</a>
+        <a href="#bao-cao" data-view="reports">Thống kê</a>
+        <a href="#van-hanh" data-view="cameras">Camera</a>
+      </nav>
+      <span id="fleet-indicator" class="fleet-indicator"></span>
+    </div>
+  </header>
+
+  <main class="wrap" id="tong-quan">
+    <noscript><p class="notice">Bật JavaScript để tải dữ liệu camera và xem báo cáo.</p></noscript>
+    <section class="heading" aria-labelledby="title">
+      <div>
+        <h1 id="title">Sổ sự kiện bảo hộ</h1>
+      </div>
+      <details id="report-actions" open>
+      <summary class="button secondary">In và xuất</summary>
+      <div class="actions">
+        <button type="button" id="print" class="button secondary" disabled>In báo cáo</button>
+        <a id="export" class="button secondary" aria-disabled="true">CSV chi tiết</a>
+        <a id="verified-export" class="button primary" aria-disabled="true">CSV vi phạm đã xác minh</a>
+      </div>
+      </details>
+    </section>
+
+    <div class="report-scope">
+    <div class="scope-header">
+      <p><strong>Kỳ báo cáo</strong> <span id="period">Đang tải khoảng thời gian…</span></p>
+      <button type="button" class="button secondary" id="filter-toggle" aria-controls="filters" aria-expanded="true" hidden>Bộ lọc báo cáo</button>
+    </div>
+    <form class="filters" id="filters" aria-label="Bộ lọc báo cáo">
+      <label>Từ ngày <input id="start" name="start" type="date" required></label>
+      <label>Đến ngày <input id="end" name="end" type="date" required></label>
+      <label>Camera <select id="report-camera"><option value="">Tất cả camera</option></select></label>
+      <label class="session-filter">Phiên chạy <select id="session" name="session"><option value="">Tất cả các phiên</option></select></label>
+      <button class="button secondary apply" type="submit">Áp dụng</button>
+    </form>
+    </div>
+    <p id="notice" class="notice" role="alert" hidden></p>
+
+    <section class="summary" aria-label="Lọc sự kiện theo kết luận">
+      <button class="metric event-metric" data-outcome="" aria-pressed="true"><span>Sự kiện cảnh báo</span><strong id="event-total">…</strong></button>
+      <button class="metric pending" data-outcome="pending" aria-pressed="false"><span>Mục chờ đối soát</span><strong id="pending-total">…</strong></button>
+      <button class="metric" data-outcome="missing" aria-pressed="false"><span>Mục xác minh thiếu</span><strong id="missing-total">…</strong></button>
+      <button class="metric" data-outcome="present" aria-pressed="false"><span>Mục xác minh có trang bị</span><strong id="present-total">…</strong></button>
+    </section>
+    <section class="panel" id="anh" aria-labelledby="images-title">
+      <div class="panel-heading">
+        <div><h2 id="images-title">Nhật ký cảnh báo</h2><p id="images-description">Đang tải sổ sự kiện…</p></div>
+        <div class="event-controls">
+          <div class="event-filter">
+            <label for="event-gear">Nhóm bảo hộ</label>
+            <select id="event-gear" disabled><option value="">Tất cả các nhóm</option></select>
+          </div>
+          <div class="event-filter">
+            <label for="event-outcome">Đối soát</label>
+            <select id="event-outcome"><option value="">Mọi trạng thái</option><option value="pending">Chờ đối soát</option><option value="present">Có trang bị</option><option value="missing">Thiếu trang bị</option><option value="unclear">Ảnh chưa đủ rõ</option></select>
+          </div>
+          <button type="button" id="images-refresh" class="button secondary" disabled>Mới nhất</button>
+        </div>
+      </div>
+      <p class="empty" id="images-empty" hidden>Chưa có cảnh báo trong khoảng đã chọn.</p>
+      <div class="ledger-head" aria-hidden="true"><span>Ảnh và sự kiện</span><span>AI ghi nhận</span><span>Kết luận đối soát</span></div>
+      <div class="image-grid" id="images-list" hidden></div>
+      <div class="archive-actions" id="images-more-wrap" hidden><button type="button" id="images-more" class="button secondary">Xem thêm cảnh báo</button></div>
+      <p class="footnote">Mỗi lượt người được theo dõi trên một camera có một mã sự kiện. Món phát hiện sau được thêm vào cùng mã. “Cần kiểm tra” nghĩa là camera chưa xác nhận đủ trang bị đang bật.</p>
+    </section>
+    <div id="bao-cao">
+    <section class="panel activity" aria-labelledby="activity-title">
+      <div class="panel-heading">
+        <div><h2 id="activity-title">Lượt quan sát theo thời gian</h2><p id="sampling">Đọc dữ liệu từ các phiên chạy.</p></div>
+        <span id="updated" class="timestamp" role="status"></span>
+      </div>
+      <p class="empty" id="chart-empty" hidden>Chưa có lượt quan sát người trong khoảng này.</p>
+      <ol id="timeline" class="chart" aria-label="Lượt quan sát theo từng khoảng thời gian" hidden></ol>
+    </section>
+    <section id="doi-soat" class="panel garment-panel" aria-labelledby="garment-title">
+      <div class="panel-heading"><div><h2 id="garment-title">Đối soát trang phục</h2><p>Kết luận của người vận hành theo từng món trong sự kiện.</p></div></div>
+      <div class="table-scroll" role="region" tabindex="0" aria-labelledby="garment-title"><table><thead><tr><th>Trang phục</th><th class="number">Cảnh báo</th><th class="number">Chờ đối soát</th><th class="number">Có trang bị</th><th class="number">Thiếu</th><th class="number">Ảnh chưa rõ</th></tr></thead><tbody id="garment-rows"></tbody></table></div>
+    </section>
+
+    <p class="coverage"><strong id="samples">…</strong> khung lấy mẫu <span class="separator" aria-hidden="true"></span> <strong id="people">…</strong> lượt người <span class="separator" aria-hidden="true"></span> <strong id="found">…</strong> lượt thấy trang bị <span class="separator" aria-hidden="true"></span> <strong id="sessions-count">…</strong> phiên</p>
+    <section class="panel" id="trang-bi" aria-labelledby="equipment-title">
+      <div class="panel-heading">
+        <div><h2 id="equipment-title">Theo loại trang bị</h2><p>Một lượt quan sát có thể ghi nhận nhiều món.</p></div>
+      </div>
+      <p class="empty" id="equipment-empty" hidden>Chưa có dữ liệu trang bị. Chạy ứng dụng nhận diện để bắt đầu ghi thống kê.</p>
+      <div class="table-scroll" id="equipment-table" role="region" tabindex="0" aria-labelledby="equipment-title" hidden>
+        <table>
+          <thead><tr><th scope="col">Trang bị</th><th scope="col" class="number">Lượt quan sát</th><th scope="col" class="number">Phát hiện</th><th scope="col" class="number">Chưa xác nhận</th><th scope="col" class="number">Cảnh báo</th><th scope="col">Mức ghi nhận</th></tr></thead>
+          <tbody id="equipment"></tbody>
+        </table>
+      </div>
+      <p class="footnote">Một người có thể xuất hiện ở nhiều khung lấy mẫu. Trạng thái “Chưa xác nhận” có thể do góc quay, vật bị che hoặc mô hình bỏ sót.</p>
+    </section>
+
+    <section class="panel" id="phien" aria-labelledby="sessions-title">
+      <div class="panel-heading"><div><h2 id="sessions-title">Phiên chạy</h2><p>Chọn một phiên để xem thống kê của phiên đó.</p></div></div>
+      <p class="empty" id="sessions-empty" hidden>Chưa có phiên chạy trong khoảng thời gian đã chọn.</p>
+      <div class="table-scroll" id="sessions-table" role="region" tabindex="0" aria-labelledby="sessions-title" hidden>
+        <table>
+          <thead><tr><th scope="col">Phiên</th><th scope="col">Nguồn</th><th scope="col">Mẫu gần nhất</th><th scope="col" class="number">Khung đã lấy mẫu</th><th scope="col" class="number">Lượt quan sát</th><th scope="col">Trạng thái</th></tr></thead>
+          <tbody id="sessions"></tbody>
+        </table>
+      </div>
+    </section>
+    </div>
+    <div id="van-hanh">
+    <div class="section-links" aria-label="Vận hành camera"><a href="#camera">Điều khiển</a><a href="#camera-live">Chỉ số trực tiếp</a><a href="#settings-panel">Cấu hình nhận diện</a><a href="#profiles">Vùng và ca</a><a href="#uniforms">Mẫu đồng phục theo ca</a></div>
+    <section class="panel camera-panel" id="camera" aria-labelledby="camera-title">
+      <div class="panel-heading">
+        <div><h2 id="camera-title">Điều khiển camera</h2><p id="fleet-status" role="status">Đang đọc danh sách camera.</p></div>
+        <button id="camera-new" type="button" class="button secondary" disabled>Thêm camera</button>
+      </div>
+      <div id="camera-list" class="camera-list" role="group" aria-label="Chọn camera để vận hành"></div>
+      <form id="camera-form" class="camera-controls">
+        <label for="camera-name">Tên camera hoặc vị trí</label>
+        <div class="camera-input"><input id="camera-name" type="text" maxlength="64" autocomplete="off" placeholder="Ví dụ: Bếp sơ chế"></div>
+        <label for="camera-url">Nguồn camera RTSP</label>
+        <div class="camera-input">
+          <input id="camera-url" type="password" placeholder="rtsp://… hoặc secret://camera-1" autocomplete="new-password" spellcheck="false" maxlength="3200">
+          <button type="button" id="camera-configure" class="button secondary" disabled>Lưu luồng</button>
+          <button type="button" id="camera-forget" class="button secondary" hidden>Quên luồng</button>
+        </div>
+        <p class="camera-source-help" id="camera-state" role="status">Đang đọc trạng thái camera.</p>
+        <div class="camera-actions">
+          <button type="submit" id="camera-start" class="button primary" disabled>Bắt đầu</button>
+          <button type="button" id="camera-stop" class="button secondary" disabled>Dừng camera</button>
+          <label class="camera-preview-toggle"><input type="checkbox" id="camera-preview" checked disabled> Hiện luồng trực tiếp</label>
+        </div>
+      </form>
+      <p id="camera-error" role="alert" class="camera-error" hidden></p>
+      <div id="camera-view" class="camera-view" hidden>
+        <p id="camera-wait" class="camera-placeholder">Đang chờ khung hình đã xử lý.</p>
+        <img id="camera-frame" data-src="/api/camera/frame" alt="Khung hình camera đã đánh dấu trang bị" hidden>
+      </div>
+      <p id="camera-hidden" class="camera-placeholder hidden-mode" hidden>Đã ẩn luồng trực tiếp. Camera vẫn phân tích và ghi thống kê.</p>
+    </section>
+
+    <section class="panel live-panel" id="camera-live" aria-labelledby="live-title">
+      <div class="live-heading">
+        <h2 id="live-title">Camera trực tiếp</h2>
+        <p id="live-state" class="status" role="status">Đang chờ dữ liệu camera.</p>
+      </div>
+      <dl class="live-metrics">
+        <div><dt>Thiết bị</dt><dd id="live-device">…</dd></div>
+        <div><dt>Luồng vào</dt><dd id="live-resolution">…</dd></div>
+        <div><dt>Tốc độ phân tích</dt><dd id="live-fps">…</dd></div>
+        <div><dt>Trễ sau giải mã</dt><dd id="live-latency">…</dd></div>
+        <div><dt>Lần thử nối lại</dt><dd id="live-reconnects">…</dd></div>
+      </dl>
+      <details class="live-load" id="live-load" hidden>
+        <summary>Tải xử lý theo camera</summary>
+        <p id="live-load-summary" class="footnote"></p>
+        <p id="live-tile-load" class="footnote" hidden></p>
+        <p id="live-body-load" class="footnote" hidden></p>
+        <div class="table-scroll" role="region" tabindex="0" aria-label="Thời gian theo công đoạn">
+          <table>
+            <thead><tr><th scope="col">Công đoạn</th><th scope="col" class="number">Số mẫu</th><th scope="col" class="number">p95 (ms)</th><th scope="col" class="number">ms/khung phân tích</th></tr></thead>
+            <tbody id="live-load-stages"></tbody>
+          </table>
+        </div>
+      </details>
+      <p id="live-uniform" class="footnote" hidden></p>
+      <ul id="live-zones" aria-label="Khu vực và ca đang áp dụng" hidden></ul>
+      <ul id="uniform-reasons" aria-label="Lý do chưa đủ rõ trong khung hình gần nhất" hidden></ul>
+      <div id="live-gloves" hidden>
+        <h3>Găng tay trong khung hình gần nhất</h3>
+        <ul id="glove-readings"></ul>
+      </div>
+    </section>
+
+    <details class="panel settings" id="settings-panel">
+      <summary>Cấu hình nhận diện <span id="settings-count">Đang tải…</span></summary>
+      <form id="gear-form" aria-label="Nhóm trang bị đang bật">
+        <div class="policy-controls">
+          <label>Áp dụng cho <select id="policy-target"><option value="">Cấu hình chung</option></select></label>
+          <label id="policy-inherit-wrap" hidden><input type="checkbox" id="policy-inherit"> Dùng cấu hình chung</label>
+        </div>
+        <div class="gear-switches" id="gear-switches"></div>
+        <fieldset class="tile-policy" id="tile-policy" hidden disabled>
+          <legend>Quét ô góc xa</legend>
+          <label><input type="checkbox" id="tile-plan-enabled"> Ưu tiên vùng theo camera</label>
+          <fieldset id="tile-plan-options" disabled>
+            <legend>Ô ưu tiên trên khung hình</legend>
+            <div class="tile-plan-inputs">
+              <label><input type="checkbox" name="tile" value="0"> Trên trái</label>
+              <label><input type="checkbox" name="tile" value="1"> Trên phải</label>
+              <label><input type="checkbox" name="tile" value="2"> Dưới trái</label>
+              <label><input type="checkbox" name="tile" value="3"> Dưới phải</label>
+            </div>
+            <div class="tile-plan-inputs">
+              <label>Nhịp ô ưu tiên (ms) <input type="number" id="tile-priority-ms" min="0" max="1999" value="0" required></label>
+              <label>Nhịp đủ bốn ô (ms) <input type="number" id="tile-full-ms" min="250" max="2000" value="750" required></label>
+            </div>
+            <p class="footnote">0 ms quét ô ưu tiên ở mọi khung phân tích. Nhịp đủ bốn ô phải dài hơn nhịp ưu tiên. Cài đặt áp dụng khi camera chạy chế độ góc xa.</p>
+          </fieldset>
+        </fieldset>
+        <div class="settings-actions">
+          <button type="submit" class="button primary" id="save-gear" disabled>Lưu cấu hình</button>
+          <p class="footnote" id="settings-status" role="status"></p>
+        </div>
+      </form>
+    </details>
+
+    <details class="panel settings" id="profiles">
+      <summary>Trường, bếp và khu vực theo ca</summary>
+      <form id="profile-form" class="uniform-form">
+        <label>Camera áp dụng <select id="profile-camera"></select></label>
+        <fieldset id="profile-editor" disabled>
+          <legend>Vị trí camera</legend>
+          <div class="uniform-pair">
+            <label>Mã trường <input id="profile-site" required maxlength="40" pattern="[a-z0-9][a-z0-9\-]{0,39}" placeholder="truong-hoa-mai"></label>
+            <label>Tên bếp <input id="profile-kitchen" required maxlength="64" placeholder="Bếp chính"></label>
+          </div>
+          <p class="footnote">Vùng dùng tọa độ phần trăm khung hình. Người được tính theo vị trí chân. Nếu chưa tạo vùng, camera dùng cấu hình nhận diện chung của chính camera.</p>
+          <p class="footnote">Ca dùng giờ Việt Nam. Có thể đặt ca qua đêm. Hai giờ bằng nhau áp dụng cả ngày.</p>
+          <div id="profile-zones"></div>
+          <div class="settings-actions">
+            <button type="button" id="profile-add-zone" class="button secondary">Thêm vùng</button>
+            <button type="submit" class="button primary">Lưu hồ sơ</button>
+          </div>
+        </fieldset>
+        <button type="button" id="profile-reload" class="button secondary">Đọc lại hồ sơ</button>
+        <p id="profile-status" role="status"></p>
+      </form>
+    </details>
+
+    <details class="panel settings" id="uniforms">
+      <summary>Mẫu đồng phục theo ca</summary>
+      <div class="uniform-layout">
+        <div>
+        <form id="uniform-upload" class="uniform-form">
+          <h2>Thêm mẫu vào thư viện</h2>
+          <p class="footnote">Camera áp dụng bên cạnh xác định trường lưu mẫu ảnh hoặc video.</p>
+          <label>Tên mẫu <input name="name" required maxlength="64" placeholder="Ví dụ: Áo xanh tổ sơ chế"></label>
+          <label>Khung hình mẫu <select name="framing"><option value="person">Một người mặc đồng phục, thấy toàn thân</option><option value="torso">Đã cắt cận vùng áo, từ ngực đến eo</option></select></label>
+          <label>Ảnh hoặc video <input type="file" name="file" accept="image/jpeg,image/png,video/mp4,.mp4" required></label>
+          <p class="footnote">JPG, PNG hoặc MP4, tối đa 32 MiB. Video dài tối đa 2 phút, mỗi tệp thể hiện một mẫu áo. Có thể thêm mẫu mặt trước và mặt sau riêng.</p>
+          <button class="button secondary" type="submit">Tải mẫu lên</button>
+          <p id="uniform-upload-status" role="status"></p>
+        </form>
+        <form id="camera-sample" class="uniform-form">
+          <h2>Chụp mẫu từ camera</h2>
+          <label>Camera lấy mẫu <select id="sample-camera"></select></label>
+          <button type="button" id="sample-freeze" class="button secondary">Chụp khung hình</button>
+          <fieldset id="sample-crop" hidden>
+            <legend>Chọn vùng áo từ ngực đến eo</legend>
+            <p class="footnote">Kéo trên ảnh hoặc nhập tọa độ theo pixel của ảnh gốc.</p>
+            <canvas id="sample-canvas" aria-label="Khung hình gốc dùng để chọn vùng áo"></canvas>
+            <div class="uniform-pair">
+              <label>Trái (px)<input id="crop-x" type="number" min="0" required></label>
+              <label>Trên (px)<input id="crop-y" type="number" min="0" required></label>
+              <label>Rộng (px)<input id="crop-w" type="number" min="32" required></label>
+              <label>Cao (px)<input id="crop-h" type="number" min="32" required></label>
+            </div>
+            <label>Tên kiểu áo <input id="sample-style" maxlength="36" placeholder="Áo bếp trắng" required></label>
+            <label>Góc nhìn <select id="sample-angle"><option>Mặt trước</option><option>Mặt sau</option><option>Góc nghiêng</option></select></label>
+            <button type="submit" class="button primary">Lưu vùng áo vào thư viện</button>
+          </fieldset>
+          <p id="sample-message" role="status"></p>
+        </form>
+        </div>
+        <form id="uniform-assignment" class="uniform-form">
+          <h2>Mẫu hợp lệ theo camera</h2>
+          <div class="uniform-pair">
+            <label>Camera áp dụng <select id="uniform-camera"></select></label>
+            <label>Ca làm việc <select id="uniform-shift"></select></label>
+          </div>
+          <fieldset id="uniform-editor" disabled>
+            <label>Tên ca <input id="uniform-name" required maxlength="64" placeholder="Ví dụ: Ca sáng"></label>
+            <label><span><input id="uniform-observe" type="checkbox"> Chỉ quan sát kết quả đối chiếu mẫu</span></label>
+            <p class="footnote">Khi chọn, camera vẫn dùng quy tắc PPE hiện có để lập sự kiện.</p>
+            <div class="uniform-pair">
+              <label>Bắt đầu <input type="time" id="uniform-start" required></label>
+              <label>Kết thúc <input type="time" id="uniform-end" required></label>
+            </div>
+            <p class="footnote">Giờ Việt Nam (UTC+7), lặp hằng ngày. Giờ kết thúc sớm hơn là ca qua đêm. Hai giờ bằng nhau áp dụng cả ngày.</p>
+            <fieldset><legend>Mẫu áo được chấp nhận</legend>
+              <div id="uniform-options"></div>
+            </fieldset>
+            <div class="settings-actions"><button class="button primary" type="submit">Lưu ca</button>
+              <button class="button secondary" id="uniform-remove" type="button" hidden>Gỡ ca khỏi camera</button></div>
+          </fieldset>
+          <button class="button secondary" id="uniform-reload" type="button">Đọc lại lịch</button>
+          <p id="uniform-status" role="status"></p>
+        </form>
+      </div>
+    </details>
+
+    </div>
+  </main>
+  </div>
+  <dialog id="review-dialog" aria-labelledby="review-title">
+    <div class="review-heading"><div><h2 id="review-title">Đối soát sự kiện</h2><p id="review-meta"></p></div>
+    <button type="button" id="review-close" class="button secondary">Đóng</button></div>
+    <div class="review-layout"><div class="review-photo"><img id="review-img" data-src="/api/events/{id}/image" alt="Ảnh người dùng để đối soát cảnh báo" hidden><p id="review-no-photo">Không có ảnh lưu</p><p id="review-photo-meta" class="footnote"></p></div>
+    <form id="review-form"><label for="review-gear">Trang bị trong sự kiện</label><select id="review-gear"></select>
+    <p id="review-ai"></p><label for="review-outcome">Kết luận đối soát</label><select id="review-outcome" required>
+    <option value="">Chọn kết luận</option><option value="present">Có trang bị</option><option value="missing">Thiếu trang bị</option><option value="unclear">Ảnh chưa đủ rõ</option></select>
+    <button id="review-save" class="button primary" type="submit">Lưu kết luận</button><p id="review-status" role="status"></p></form></div>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,37 @@
+# Môi trường cục bộ
+.venv*/
+.yolo-config/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.hallmark/
+.playwright-cli/
+
+# Dữ liệu, thông tin kết nối và model cung cấp riêng
+.env
+.env.*
+/data/
+/models/
+/secrets/
+accounts*.json
+*.rtsp
+*.sqlite*
+*.db
+*.db-*
+*.pt
+*.pth
+*.onnx
+*.engine
+*.safetensors
+*.mp4
+*.log
+
+# Công cụ và kết quả kiểm thử nội bộ
+/docs/local/
+/docs/superpowers/
+/reports/
+/benchmark_cameras.py
+/calibrate_ppe.py
+/compare_body_crops.py
+/compare_far_tiles.py
+/test_*.py
