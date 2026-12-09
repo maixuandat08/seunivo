@@ -263,7 +263,7 @@ tbody th { color: var(--ink); }
   :root { color-scheme: light; --canvas: var(--print-paper); --surface: var(--print-paper); --raised: var(--print-paper); --ink: var(--print-ink); --sub: var(--print-ink); --muted: var(--print-ink); --line: var(--print-line); --brand: var(--print-ink); --amber: var(--print-ink); }
   .topbar,.skip,.actions,.filters,.event-controls,.review-action,.archive-actions,.settings,.live-panel,.camera-panel,#review-dialog { display: none !important; }
   main.wrap { padding: 0; }
-  .admin-shell, .workbench { display: block; }
+  .admin-shell { display: block; }
   .summary { margin-block: var(--space-sm); }
   .panel { margin-block: var(--space-sm); }
   .sample-image, tr, .metric { break-inside: avoid; }

@@ -14,7 +14,7 @@ from uuid import uuid4
 
 from camera_metrics import CameraLoadMetrics, measure
 from far_tiles import FarTileSchedule, TILE_IDS
-from reporting import DEFAULT_DB, LABELS, SAMPLE_SECONDS, ObservationLog, initialize, read_settings
+from reporting import DEFAULT_DB, SAMPLE_SECONDS, ObservationLog, initialize, read_settings
 from gloves import assess_hands, visible_wrists
 from kitchen_profiles import active_zones, camera_profile, locate, local_minute
 from uniforms import UniformMatcher, torso_box, usable
@@ -282,7 +282,7 @@ class GearCheck:
         self.unseen_since = None
         self.observations = 0
 
-    def evaluate(self, now, enough, bare_hand, wait, reported, *, observations):
+    def evaluate(self, now, enough, apron_missing, wait, *, observations):
         if enough:
             self.interrupt()
             return None
@@ -291,11 +291,7 @@ class GearCheck:
             self.unseen_since = now
         if wait and (now - self.unseen_since < wait or self.observations < observations):
             return None
-        if bare_hand and reported != "missing":
-            return "missing"
-        if reported is None:
-            return "review"
-        return None
+        return "missing" if apron_missing else "review"
 
 
 @dataclass
@@ -669,8 +665,7 @@ class PPEAlerts:
                 if not enough and (clipped or gear in ambiguous[index] or inconclusive):
                     track.checks[gear].interrupt()
                     continue
-                status = track.checks[gear].evaluate(now, enough, apron_missing, wait,
-                                                     None, observations=confirmations)
+                status = track.checks[gear].evaluate(now, enough, apron_missing, wait, observations=confirmations)
                 if status:
                     previous = track.reported.get(gear)
                     if previous != "missing" or status == "missing":

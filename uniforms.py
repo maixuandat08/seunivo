@@ -4,16 +4,15 @@ import json
 import os
 import re
 from contextlib import closing
-from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import time
 
+from kitchen_profiles import covers, local_minute
 from reporting import connect
 
 MAX_UPLOAD = 32 * 1024 * 1024
 MIMES = {"image/jpeg", "image/png", "video/mp4"}
-VN = timezone(timedelta(hours=7))
 POSE_WEIGHTS = Path(__file__).with_name("models") / "yolo26n-pose.pt"
 
 
@@ -29,14 +28,9 @@ def minute(value):
     return 60 * int(value[:2]) + int(value[3:])
 
 
-def covers(start, end, current):
-    return start <= current < end if start < end else current >= start or current < end
-
-
 def active_shift(shifts, timestamp):
-    local = datetime.fromtimestamp(timestamp, VN)
-    return next((s for s in shifts if covers(minute(s["start"]), minute(s["end"]),
-                                             local.hour * 60 + local.minute)), None)
+    current = local_minute(timestamp)
+    return next((s for s in shifts if covers(minute(s["start"]), minute(s["end"]), current)), None)
 
 
 def schedule(db, camera):
